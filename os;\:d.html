@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenISO 系統鏡像下載中心</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #e2e8f0; /* Slate 200 */
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b; 
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            border-color: #3b82f6;
+        }
+
+        /* Badge styles for File Type */
+        .type-badge {
+            font-size: 0.65rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .type-iso { background-color: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .type-dmg { background-color: rgba(236, 72, 153, 0.2); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.3); }
+        .type-bin { background-color: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .type-exe { background-color: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+        .type-zip { background-color: rgba(251, 191, 36, 0.2); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.3); }
+        .type-app { background-color: rgba(255, 255, 255, 0.1); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); }
+        .type-img { background-color: rgba(167, 139, 250, 0.2); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.3); }
+
+        /* Key Info Box */
+        .key-info-box {
+            background: rgba(15, 23, 42, 0.6);
+            border-left: 3px solid;
+        }
+        .key-free { border-color: #22c55e; } /* Green */
+        .key-paid { border-color: #3b82f6; } /* Blue */
+        .key-legacy { border-color: #eab308; } /* Yellow */
+        
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="glass-panel sticky top-0 z-50 border-b border-slate-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-compact-disc text-blue-500 text-2xl"></i>
+                <h1 class="text-xl font-bold tracking-wide">系統下載<span class="text-blue-500">工具</span></h1>
+            </div>
+            
+            <!-- Search Bar (Desktop) -->
+            <div class="hidden md:flex flex-1 max-w-md mx-8 relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <i class="fa-solid fa-search text-slate-500"></i>
+                </span>
+                <input type="text" id="searchInput" placeholder="搜尋系統 (例如: macOS, ChromeOS, Windows...)" 
+                    class="block w-full pl-10 pr-3 py-2 border border-slate-600 rounded-lg leading-5 bg-slate-800 text-slate-300 placeholder-slate-500 focus:outline-none focus:bg-slate-900 focus:border-blue-500 sm:text-sm transition duration-150 ease-in-out">
+            </div>
+
+            <div class="flex items-center gap-4">
+                <a href="#" onclick="showAbout()" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-circle-info text-lg"></i>
+                </a>
+            </div>
+        </div>
+        
+        <!-- Mobile Search (Visible on small screens) -->
+        <div class="md:hidden px-4 pb-3">
+            <input type="text" id="mobileSearchInput" placeholder="搜尋..." 
+                class="block w-full px-3 py-2 border border-slate-600 rounded-lg bg-slate-800 text-slate-300 focus:outline-none focus:border-blue-500">
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Categories -->
+        <div class="flex flex-wrap gap-2 mb-8 justify-center md:justify-start" id="categoryContainer">
+            <button onclick="filterCategory('all')" class="cat-btn active px-4 py-2 rounded-full text-sm font-medium bg-blue-600 text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700" data-cat="all">全部</button>
+            <button onclick="filterCategory('windows')" class="cat-btn px-4 py-2 rounded-full text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition" data-cat="windows"><i class="fa-brands fa-windows mr-2"></i>Windows</button>
+            <button onclick="filterCategory('macos')" class="cat-btn px-4 py-2 rounded-full text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition" data-cat="macos"><i class="fa-brands fa-apple mr-2"></i>macOS</button>
+            <button onclick="filterCategory('linux')" class="cat-btn px-4 py-2 rounded-full text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition" data-cat="linux"><i class="fa-brands fa-linux mr-2"></i>Linux</button>
+            <button onclick="filterCategory('chrome')" class="cat-btn px-4 py-2 rounded-full text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition" data-cat="chrome"><i class="fa-brands fa-chrome mr-2"></i>ChromeOS</button>
+            <button onclick="filterCategory('others')" class="cat-btn px-4 py-2 rounded-full text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition" data-cat="others"><i class="fa-solid fa-ghost mr-2"></i>其他</button>
+            <button onclick="filterCategory('tools')" class="cat-btn px-4 py-2 rounded-full text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition" data-cat="tools"><i class="fa-solid fa-toolbox mr-2"></i>工具</button>
+        </div>
+
+        <!-- System Status/Note -->
+        <div class="bg-blue-900/30 border border-blue-500/30 rounded-lg p-4 mb-8 flex items-start gap-3">
+            <i class="fa-solid fa-shield-halved text-blue-400 mt-1"></i>
+            <div>
+                <h3 class="text-sm font-bold text-blue-200">直連模式已啟用</h3>
+                <p class="text-xs text-blue-300/80 mt-1">已切換至「直接檔案下載」模式。點擊按鈕將直接開始下載檔案 (EXE/ISO/DMG)。<br>注意：若官方更新版本，直連可能會暫時失效 (404)，請稍後再試。</p>
+            </div>
+        </div>
+
+        <!-- Grid Container -->
+        <div id="isoGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Cards will be injected here via JS -->
+        </div>
+
+        <!-- No Results State -->
+        <div id="noResults" class="hidden text-center py-20">
+            <div class="inline-block p-4 rounded-full bg-slate-800 mb-4">
+                <i class="fa-solid fa-magnifying-glass text-3xl text-slate-500"></i>
+            </div>
+            <h3 class="text-xl font-medium text-slate-300">找不到相關結果</h3>
+            <p class="text-slate-500 mt-2">請嘗試其他關鍵字或切換分類</p>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 bg-slate-900 py-8 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-slate-500 text-sm">© 2024 OpenISO Hub. Designed for safe downloads.</p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <div class="bg-slate-800 border border-slate-700 shadow-2xl rounded-lg p-4 flex items-center gap-3">
+            <div id="toastIcon" class="text-green-500"><i class="fa-solid fa-check-circle"></i></div>
+            <div>
+                <h4 id="toastTitle" class="text-sm font-bold text-white">成功</h4>
+                <p id="toastMessage" class="text-xs text-slate-400">操作已完成</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- About Modal -->
+    <div id="aboutModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center opacity-0 transition-opacity duration-300">
+        <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-md w-full mx-4 transform scale-95 transition-transform duration-300" id="modalContent">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-white">關於本站</h2>
+                <button onclick="closeAbout()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <p class="text-slate-300 text-sm mb-4 leading-relaxed">
+                OpenISO Hub 提供最直接的系統下載連結。
+            </p>
+            <ul class="text-slate-400 text-sm list-disc pl-5 space-y-2 mb-6">
+                <li><strong class="text-white">Windows 10/11:</strong> 使用官方 Media Creation Tool (EXE)，點擊即下載，不需跳轉頁面。</li>
+                <li><strong class="text-white">舊版 Windows:</strong> 使用 Archive.org 直連，點擊即開始下載 ISO。</li>
+                <li><strong class="text-white">Linux:</strong> 使用官方鏡像站直連 ISO。</li>
+            </ul>
+            <button onclick="closeAbout()" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition">了解</button>
+        </div>
+    </div>
+
+    <script>
+        // Data Source
+        // Updated: Windows 10/11 link to official page (better for Mac users to get ISO)
+        // Restored: Windows 95, 2000
+        const isoData = [
+            // --- Modern Windows (10/11) ---
+            {
+                id: 'win11',
+                name: 'Windows 11',
+                category: 'windows',
+                version: 'Latest',
+                desc: '微軟官方下載頁。Mac/Linux 用戶可直接獲取 ISO，Windows 用戶可下載工具。',
+                size: '~6.2 GB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/e/e6/Windows_11_logo.svg',
+                icon: 'fa-brands fa-windows', 
+                color: 'text-blue-400',
+                fileType: 'iso',
+                keyType: 'paid',
+                keyInfo: '可免費安裝，啟用需授權。',
+                links: [
+                    { arch: 'x64', label: '前往官網 (自動偵測)', url: 'https://www.microsoft.com/zh-tw/software-download/windows11' }
+                ]
+            },
+            {
+                id: 'win10',
+                name: 'Windows 10',
+                category: 'windows',
+                version: 'Latest',
+                desc: '微軟官方下載頁。Mac/Linux 用戶可直接獲取 ISO。',
+                size: '~5.7 GB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/8/87/Windows_logo_-_2012.svg',
+                icon: 'fa-brands fa-windows',
+                color: 'text-blue-400',
+                fileType: 'iso',
+                keyType: 'paid',
+                keyInfo: '可免費安裝，啟用需授權。',
+                links: [
+                    { arch: 'x64', label: '前往官網 (自動偵測)', url: 'https://www.microsoft.com/zh-tw/software-download/windows10' }
+                ]
+            },
+
+            // --- macOS ---
+            {
+                id: 'macos_high_sierra',
+                name: 'macOS High Sierra',
+                category: 'macos',
+                version: '10.13.6',
+                desc: 'Apple 官方 CDN 直連。',
+                size: '4.8 GB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/6/62/MacOS_High_Sierra_icon.png',
+                icon: 'fa-brands fa-apple',
+                color: 'text-blue-700',
+                fileType: 'dmg',
+                keyType: 'paid',
+                keyInfo: '硬體綁定。',
+                links: [
+                    { arch: 'Intel', label: '下載 DMG (直連)', url: 'http://updates-http.cdn-apple.com/2019/cert/061-39476-20191023-48f365f4-0015-4c41-9f44-39d3d2aca067/InstallOS.dmg' }
+                ]
+            },
+            {
+                id: 'macos_sierra',
+                name: 'macOS Sierra',
+                category: 'macos',
+                version: '10.12.6',
+                desc: 'Apple 官方 CDN 直連。',
+                size: '5.0 GB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/e/eb/MacOS_Sierra_icon.png',
+                icon: 'fa-brands fa-apple',
+                color: 'text-sky-500',
+                fileType: 'dmg',
+                keyType: 'paid',
+                keyInfo: '硬體綁定。',
+                links: [
+                    { arch: 'Intel', label: '下載 DMG (直連)', url: 'http://updates-http.cdn-apple.com/2019/cert/061-39843-20191023-3273580b-15cb-4487-8c65-609c852aa864/InstallOS.dmg' }
+                ]
+            },
+            {
+                id: 'macos_el_capitan',
+                name: 'OS X El Capitan',
+                category: 'macos',
+                version: '10.11.6',
+                desc: 'Apple 官方 CDN 直連。',
+                size: '6.2 GB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/6/68/OS_X_El_Capitan_logo.png',
+                icon: 'fa-brands fa-apple',
+                color: 'text-blue-500',
+                fileType: 'dmg',
+                keyType: 'paid',
+                keyInfo: '硬體綁定。',
+                links: [
+                    { arch: 'Intel', label: '下載 DMG (直連)', url: 'http://updates-http.cdn-apple.com/2019/cert/061-41424-20191024-218af9ec-cf50-4516-9011-228c78eda3d2/InstallMacOSX.dmg' }
+                ]
+            },
+
+            // --- Windows Legacy (Direct ISOs via Archive.org) ---
+            {
+                id: 'win81',
+                name: 'Windows 8.1',
+                category: 'windows',
+                version: 'Pro x64',
+                desc: 'Windows 8.1 Pro. Archive.org 直連。',
+                size: '4.0 GB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/f/f7/Windows_8.1_logo.svg',
+                icon: 'fa-brands fa-windows',
+                color: 'text-cyan-400',
+                fileType: 'iso',
+                keyType: 'legacy',
+                keyInfo: '需自備金鑰。',
+                links: [
+                    { arch: 'x64', label: '下載 ISO (直連)', url: 'https://archive.org/download/windows-8.1-pro-x64-clean-iso/Windows%208.1%20Pro%20x64%20clean%20iso.iso' }
+                ]
+            },
+            {
+                id: 'win7',
+                name: 'Windows 7',
+                category: 'windows',
+                version: 'Ult. SP1',
+                desc: 'Windows 7 Ultimate SP1. Archive.org 直連。',
+                size: '3.1 GB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/c/c8/Windows_7_logo_and_wordmark.svg',
+                icon: 'fa-brands fa-windows',
+                color: 'text-green-500',
+                fileType: 'iso',
+                keyType: 'legacy',
+                keyInfo: '需自備金鑰。',
+                links: [
+                    { arch: 'x64', label: '下載 ISO (直連)', url: 'https://archive.org/download/windows-7-ultimate-sp1-x64-iso/Windows%207%20Ultimate%20SP1%20x64%20ISO.iso' }
+                ]
+            },
+            {
+                id: 'winxp',
+                name: 'Windows XP',
+                category: 'windows',
+                version: 'Pro SP3',
+                desc: 'Windows XP SP3. Archive.org 直連。',
+                size: '590 MB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/e/e2/Windows_logo_-_2002%E2%80%932012_%28multicolored_flag%29.svg',
+                icon: 'fa-brands fa-windows',
+                color: 'text-green-500', 
+                fileType: 'iso',
+                keyType: 'legacy',
+                keyInfo: '金鑰：MRX3F-47B9T-2487J-KWKMF-RPWBY',
+                links: [
+                    { arch: 'x86', label: '下載 ISO (直連)', url: 'https://archive.org/download/WinXPProSP3x86/en_windows_xp_professional_with_service_pack_3_x86_cd_vl_x14-73974.iso' }
+                ]
+            },
+            {
+                id: 'win2000',
+                name: 'Windows 2000',
+                category: 'windows',
+                version: 'Pro SP4',
+                desc: 'Windows 2000 Pro SP4. Archive.org 直連。',
+                size: '370 MB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Windows_2000_logo.svg/512px-Windows_2000_logo.svg.png',
+                icon: 'fa-brands fa-windows',
+                color: 'text-blue-300',
+                fileType: 'iso',
+                keyType: 'legacy',
+                keyInfo: '金鑰：DDTPV-TXMX7-BBGJ9-WGY8K-B9GHW',
+                links: [
+                    { arch: 'x86', label: '下載 ISO (直連)', url: 'https://archive.org/download/W2kProSP4/W2k_Pro_SP4.iso' }
+                ]
+            },
+            {
+                id: 'win98',
+                name: 'Windows 98',
+                category: 'windows',
+                version: 'SE',
+                desc: 'Windows 98 SE. Archive.org 直連。',
+                size: '620 MB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/e/e1/Windows_98_logo.svg',
+                icon: 'fa-brands fa-windows',
+                color: 'text-orange-600',
+                fileType: 'iso',
+                keyType: 'legacy',
+                keyInfo: '金鑰：RW9MG-QR4G3-2WRR9-TG7BH-33GXB',
+                links: [
+                    { arch: 'x86', label: '下載 ISO (直連)', url: 'https://archive.org/download/windows-98-se-is/Windows%2098%20SE.iso' }
+                ]
+            },
+            {
+                id: 'win95',
+                name: 'Windows 95',
+                category: 'windows',
+                version: 'OSR 2.5',
+                desc: 'Windows 95 OSR 2.5. Archive.org 直連。',
+                size: '480 MB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/e/ed/Windows_95_logo.svg',
+                icon: 'fa-brands fa-windows',
+                color: 'text-yellow-600',
+                fileType: 'iso',
+                keyType: 'legacy',
+                keyInfo: '金鑰：24796-OEM-0014736-66386',
+                links: [
+                    { arch: 'x86', label: '下載 ISO (直連)', url: 'https://archive.org/download/Win95OSR25/Windows%2095%20OSR%202.5.iso' }
+                ]
+            },
+            
+            // --- Popular Linux (Direct ISO Links) ---
+            {
+                id: 'ubuntu24',
+                name: 'Ubuntu Desktop',
+                category: 'linux',
+                version: '24.04.1',
+                desc: 'Ubuntu 官方鏡像直連。',
+                size: '5.7 GB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Logo-ubuntu_cof-orange-hex.svg',
+                icon: 'fa-brands fa-ubuntu',
+                color: 'text-orange-500',
+                fileType: 'iso',
+                keyType: 'free',
+                keyInfo: '開源免費。',
+                links: [
+                    { arch: 'x64', label: '下載 ISO (直連)', url: 'https://releases.ubuntu.com/24.04.1/ubuntu-24.04.1-desktop-amd64.iso' }
+                ]
+            },
+            {
+                id: 'linuxmint',
+                name: 'Linux Mint',
+                category: 'linux',
+                version: '22 (Cinnamon)',
+                desc: 'Linux Mint 鏡像站直連。',
+                size: '2.9 GB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/3/3f/Linux_Mint_logo_without_wordmark.svg',
+                icon: 'fa-brands fa-linux',
+                color: 'text-green-400',
+                fileType: 'iso',
+                keyType: 'free',
+                keyInfo: '開源免費。',
+                links: [
+                    { arch: 'x64', label: '下載 ISO (直連)', url: 'https://mirrors.edge.kernel.org/linuxmint/stable/22/linuxmint-22-cinnamon-64bit.iso' }
+                ]
+            },
+            {
+                id: 'kali',
+                name: 'Kali Linux',
+                category: 'linux',
+                version: '2024.4',
+                desc: 'Kali 官方鏡像直連。',
+                size: '4.0 GB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/2/29/Kali-dragon-icon.svg',
+                icon: 'fa-solid fa-skull',
+                color: 'text-teal-400',
+                fileType: 'iso',
+                keyType: 'free',
+                keyInfo: '帳號/密碼: kali',
+                links: [
+                    { arch: 'x64', label: '下載 ISO (直連)', url: 'https://cdimage.kali.org/kali-2024.4/kali-linux-2024.4-installer-amd64.iso' }
+                ]
+            },
+            {
+                id: 'debian12',
+                name: 'Debian',
+                category: 'linux',
+                version: '12.9.0',
+                desc: 'Debian 官方鏡像直連 (Netinst)。',
+                size: '630 MB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/6/66/Openlogo-debianV2.svg',
+                icon: 'fa-brands fa-linux',
+                color: 'text-red-500',
+                fileType: 'iso',
+                keyType: 'free',
+                keyInfo: '自由軟體。',
+                links: [
+                    { arch: 'x64', label: '下載 ISO (直連)', url: 'https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-12.9.0-amd64-netinst.iso' }
+                ]
+            },
+             {
+                id: 'deepin',
+                name: 'Deepin (深度)',
+                category: 'linux',
+                version: '23',
+                desc: 'Deepin 官方 CDN 直連。',
+                size: '4.5 GB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/f/f5/Deepin_logo.svg',
+                icon: 'fa-brands fa-linux',
+                color: 'text-blue-500',
+                fileType: 'iso',
+                keyType: 'free',
+                keyInfo: '開源免費。',
+                links: [
+                    { arch: 'x64', label: '下載 ISO (直連)', url: 'https://cdimage.deepin.com/releases/23/deepin-desktop-community-23-amd64.iso' }
+                ]
+            },
+
+            // --- Others ---
+             {
+                id: 'blissos',
+                name: 'Bliss OS',
+                category: 'others',
+                version: '15.9',
+                desc: 'SourceForge 鏡像直連。',
+                size: '1.9 GB',
+                logo: 'https://avatars.githubusercontent.com/u/23662994?s=200&v=4',
+                icon: 'fa-brands fa-android',
+                color: 'text-green-500',
+                fileType: 'iso',
+                keyType: 'free',
+                keyInfo: '開源免費。',
+                links: [
+                    { arch: 'x64', label: '下載 ISO (直連)', url: 'https://downloads.sourceforge.net/project/blissos-x86/Official/blissos-x86-15.9.1-gapps-20240406.iso?use_mirror=autoselect' }
+                ]
+            },
+
+            // --- Tools ---
+            {
+                id: 'rufus',
+                name: 'Rufus',
+                category: 'tools',
+                version: '4.6',
+                desc: 'GitHub Release 直連。',
+                size: '1.4 MB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Rufus_logo.svg/480px-Rufus_logo.svg.png',
+                icon: 'fa-solid fa-usb',
+                color: 'text-slate-400',
+                fileType: 'exe',
+                keyType: 'free',
+                keyInfo: 'GPLv3 開源免費。',
+                links: [
+                    { arch: 'x64', label: '下載 EXE (直連)', url: 'https://github.com/pbatard/rufus/releases/download/v4.6/rufus-4.6.exe' }
+                ]
+            },
+            {
+                id: 'ventoy',
+                name: 'Ventoy',
+                category: 'tools',
+                version: '1.0.99',
+                desc: 'GitHub Release 直連。',
+                size: '16 MB',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/f/f0/Ventoy_logo.svg',
+                icon: 'fa-solid fa-compact-disc',
+                color: 'text-purple-400',
+                fileType: 'zip',
+                keyType: 'free',
+                keyInfo: 'GPLv3 開源免費。',
+                links: [
+                    { arch: 'Win', label: '下載 ZIP (直連)', url: 'https://github.com/ventoy/Ventoy/releases/download/v1.0.99/ventoy-1.0.99-windows.zip' }
+                ]
+            }
+        ];
+
+        // State
+        let currentCategory = 'all';
+        let searchQuery = '';
+
+        // DOM Elements
+        const grid = document.getElementById('isoGrid');
+        const searchInput = document.getElementById('searchInput');
+        const mobileSearchInput = document.getElementById('mobileSearchInput');
+        const noResults = document.getElementById('noResults');
+        const catBtns = document.querySelectorAll('.cat-btn');
+
+        // Initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            renderGrid();
+        });
+
+        // Event Listeners for Search
+        const handleSearch = (e) => {
+            searchQuery = e.target.value.toLowerCase();
+            renderGrid();
+        };
+
+        searchInput.addEventListener('input', handleSearch);
+        mobileSearchInput.addEventListener('input', handleSearch);
+
+        // Filter Function
+        function filterCategory(cat) {
+            currentCategory = cat;
+            
+            // Update UI
+            catBtns.forEach(btn => {
+                if(btn.dataset.cat === cat) {
+                    btn.classList.add('bg-blue-600', 'text-white', 'shadow-lg', 'shadow-blue-500/30');
+                    btn.classList.remove('bg-slate-800', 'text-slate-300');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white', 'shadow-lg', 'shadow-blue-500/30');
+                    btn.classList.add('bg-slate-800', 'text-slate-300');
+                }
+            });
+
+            renderGrid();
+        }
+
+        // Render Function
+        function renderGrid() {
+            grid.innerHTML = '';
+            
+            const filteredData = isoData.filter(item => {
+                const matchesCat = currentCategory === 'all' || item.category === currentCategory;
+                const matchesSearch = item.name.toLowerCase().includes(searchQuery) || 
+                                      item.desc.toLowerCase().includes(searchQuery) ||
+                                      item.version.toLowerCase().includes(searchQuery);
+                return matchesCat && matchesSearch;
+            });
+
+            if (filteredData.length === 0) {
+                noResults.classList.remove('hidden');
+            } else {
+                noResults.classList.add('hidden');
+                filteredData.forEach(item => {
+                    const card = createCard(item);
+                    grid.appendChild(card);
+                });
+            }
+        }
+
+        // Card Component
+        function createCard(item) {
+            const div = document.createElement('div');
+            div.className = 'glass-panel rounded-xl p-6 relative card-hover flex flex-col h-full';
+            
+            // Generate Buttons HTML based on links array
+            let buttonsHtml = '';
+            
+            if (item.links.length > 0) {
+                buttonsHtml = `<div class="flex flex-wrap gap-2 w-full">`;
+                item.links.forEach(link => {
+                    // Decide button style based on count.
+                    const widthClass = item.links.length === 1 ? 'flex-1' : 'flex-1 min-w-[80px]';
+                    
+                    buttonsHtml += `
+                        <a href="${link.url}" target="_self" 
+                           onclick="handleDownload('${item.name} ${link.label}')"
+                           class="${widthClass} arch-btn bg-slate-700 hover:bg-blue-600 text-white text-xs font-medium py-2.5 px-3 rounded-lg transition text-center flex items-center justify-center gap-1 border border-slate-600 hover:border-blue-500 shadow-md">
+                            <i class="fa-solid fa-download"></i> ${link.label}
+                        </a>
+                    `;
+                });
+                buttonsHtml += `</div>`;
+            }
+
+            // File Type Badge Logic
+            let badgeHtml = '';
+            if (item.fileType) {
+                const badgeTypeClass = `type-${item.fileType}`;
+                badgeHtml = `<span class="type-badge ${badgeTypeClass} ml-2">${item.fileType.toUpperCase()}</span>`;
+            }
+
+            // Key Info Logic
+            let keyInfoHtml = '';
+            if (item.keyInfo) {
+                const keyClass = `key-${item.keyType || 'free'}`;
+                keyInfoHtml = `
+                    <div class="mt-4 mb-2 p-2.5 rounded bg-slate-800/80 border-l-4 ${keyClass} flex gap-3 items-start group relative overflow-hidden">
+                        <div class="mt-0.5 text-slate-400 group-hover:text-white transition-colors">
+                            <i class="fa-solid fa-key"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-xs text-slate-300 leading-snug">${item.keyInfo}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Image/Icon Logic with Fallback
+            div.innerHTML = `
+                <div class="flex justify-between items-start mb-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-xl bg-slate-800 flex items-center justify-center border border-slate-700 shadow-inner p-2 overflow-hidden relative group">
+                            
+                            <!-- Official Logo -->
+                            <img src="${item.logo}" alt="${item.name} Logo" 
+                                 class="w-full h-full object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-110"
+                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                            
+                            <!-- Fallback Icon (Hidden by default) -->
+                            <i class="${item.icon} ${item.color} text-2xl hidden"></i>
+                            
+                        </div>
+                        <div>
+                            <div class="flex items-center">
+                                <h3 class="text-lg font-bold text-slate-100">${item.name}</h3>
+                                ${badgeHtml}
+                            </div>
+                            <span class="text-xs font-mono text-blue-400 bg-blue-900/30 px-2 py-0.5 rounded border border-blue-500/20">${item.version}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <p class="text-slate-400 text-sm mb-2 flex-grow leading-relaxed">
+                    ${item.desc}
+                </p>
+
+                ${keyInfoHtml}
+
+                <div class="border-t border-slate-700/50 pt-4 mt-auto">
+                    <div class="flex justify-between items-center text-xs text-slate-500 mb-3 font-mono">
+                        <span><i class="fa-solid fa-hard-drive mr-1"></i> ${item.size}</span>
+                        <span class="text-slate-400">來源: 官方直連</span>
+                    </div>
+                    
+                    <div class="flex flex-col gap-2">
+                        ${buttonsHtml}
+                    </div>
+                </div>
+            `;
+            return div;
+        }
+
+        // Actions
+        function handleDownload(name) {
+            showToast('開始下載', `正在下載 ${name} ...`);
+        }
+
+        // Toast Notification System
+        let toastTimeout;
+        const toast = document.getElementById('toast');
+        const toastTitle = document.getElementById('toastTitle');
+        const toastMessage = document.getElementById('toastMessage');
+        const toastIcon = document.getElementById('toastIcon');
+
+        function showToast(title, message, type = 'success') {
+            clearTimeout(toastTimeout);
+
+            toastTitle.textContent = title;
+            toastMessage.textContent = message;
+            
+            if (type === 'error') {
+                toastIcon.className = 'text-red-500';
+                toastIcon.innerHTML = '<i class="fa-solid fa-circle-xmark"></i>';
+            } else {
+                toastIcon.className = 'text-green-500';
+                toastIcon.innerHTML = '<i class="fa-solid fa-check-circle"></i>';
+            }
+
+            // Show
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            // Hide after 3s
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Modal Logic
+        const modal = document.getElementById('aboutModal');
+        const modalContent = document.getElementById('modalContent');
+
+        function showAbout() {
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+                modalContent.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeAbout() {
+            modal.classList.add('opacity-0');
+            modalContent.classList.remove('scale-100');
+            modalContent.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeAbout();
+            }
+        });
+
+    </script>
+</body>
+</html>
